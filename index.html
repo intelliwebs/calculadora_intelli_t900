@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>INTELLI TAPE-900 | Calculadora con Rollo Térmico y Exportación PDF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --lcd-bg: #d3e5cb;
+            --lcd-bg-glow: #dff0d7;
+            --lcd-ink: #112214;
+            --lcd-sub: rgba(17, 34, 20, 0.65);
+            --lcd-border: rgba(17, 34, 20, 0.22);
+            --accent-led: #10b981;
+        }
+
+        body.theme-amber {
+            --lcd-bg: #f3d79b;
+            --lcd-bg-glow: #fae3b0;
+            --lcd-ink: #2b1905;
+            --lcd-sub: rgba(43, 25, 5, 0.68);
+            --lcd-border: rgba(43, 25, 5, 0.24);
+            --accent-led: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 50% 10%, #2a303a 0%, #12151a 60%, #090b0e 100%);
+            min-height: 100dvh;
+            margin: 0;
+            color: #f3f4f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+        }
+
+        /* Chasis principal estilo hardware INTELLI compacto para móvil */
+        .intelli-chassis {
+            width: 100%;
+            max-width: 430px;
+            background: linear-gradient(155deg, #2b3039 0%, #1c2026 48%, #13161b 100%);
+            border-radius: 20px;
+            padding: 10px 11px 12px;
+            position: relative;
+            box-shadow:
+                0 22px 48px -12px rgba(0, 0, 0, 0.9),
+                inset 0 2px 3px rgba(255, 255, 255, 0.16),
+                inset 0 -4px 10px rgba(0, 0, 0, 0.75),
+                0 0 0 2px #0d0f13,
+                0 0 0 3.5px #2f3540;
+        }
+
+        @media (min-width: 640px) {
+            body {
+                padding: 14px;
+            }
+            .intelli-chassis {
+                max-width: 485px;
+                border-radius: 24px;
+                padding: 14px 16px 16px;
+            }
+        }
+
+        /* Textura granulada sutil en el chasis */
+        .intelli-chassis::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 6px 6px;
+            pointer-events: none;
+        }
+
+        /* Tornillos decorativos en las esquinas */
+        .chassis-screw {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #6b7280 0%, #374151 60%, #111827 100%);
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, 0.35),
+                0 1px 2px rgba(0, 0, 0, 0.85);
+            position: absolute;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chassis-screw::after {
+            content: "";
+            width: 5.5px;
+            height: 1.4px;
+            background: #111827;
+            transform: rotate(35deg);
+            box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .screw-tl { top: 7px; left: 7px; }
+        .screw-tr { top: 7px; right: 7px; }
+        .screw-bl { bottom: 7px; left: 7px; }
+        .screw-br { bottom: 7px; right: 7px; }
+
+        /* Panel solar decorativo */
+        .solar-strip {
+            background: linear-gradient(180deg, #271b18 0%, #17100e 100%);
+            border: 1.5px solid #434a56;
+            border-radius: 5px;
+            height: 18px;
+            width: 66px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5px;
+            padding: 2px;
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9);
+        }
+
+        .solar-cell {
+            background: linear-gradient(135deg, #4b342e 0%, #2b1d19 100%);
+            border-radius: 1px;
+        }
+
+        /* Bisel metálico oscuro */
+        .metal-bezel {
+            background: linear-gradient(180deg, #101318 0%, #1d222b 100%);
+            border-radius: 13px;
+            padding: 7px;
+            border: 1px solid #353c48;
+            box-shadow:
+                inset 0 3px 10px rgba(0, 0, 0, 0.92),
+                0 1px 1px rgba(255, 255, 255, 0.12);
+        }
+
+        /* Pantalla LCD retroiluminada */
+        .lcd-display {
+            background: linear-gradient(180deg, var(--lcd-bg-glow) 0%, var(--lcd-bg) 100%);
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(180deg, var(--lcd-bg-glow) 0%, var(--lcd-bg) 100%);
+            background-size: 3px 3px, 3px 3px, 100% 100%;
+            color: var(--lcd-ink);
+            font-family: 'JetBrains Mono', monospace;
+            border-radius: 8px;
+            box-shadow:
+                inset 0 3px 8px rgba(0, 0, 0, 0.35),
+                0 0 16px rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(0, 0, 0, 0.45);
+            transition: all 0.22s ease;
+        }
+
+        body.theme-amber .lcd-display {
+            box-shadow:
+                inset 0 3px 8px rgba(0, 0, 0, 0.35),
+                0 0 16px rgba(245, 158, 11, 0.15);
+        }
+
+        .lcd-badge {
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 9.5px;
+            font-weight: 800;
+            background: rgba(0, 0, 0, 0.11);
+            color: var(--lcd-ink);
+            border: 1px solid var(--lcd-border);
+        }
+
+        .lcd-badge.active {
+            background: var(--lcd-ink);
+            color: var(--lcd-bg-glow);
+        }
+
+        /* Botones 3D táctiles compactos y cómodos en móvil */
+        .key-3d {
+            position: relative;
+            border-radius: 8px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+            transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.1s ease;
+            border: 1px solid rgba(0, 0, 0, 0.7);
+            line-height: 1.05;
+        }
+
+        .key-3d:active, .key-3d.pressed {
+            transform: translateY(2px);
+            filter: brightness(1.12);
+        }
+
+        .key-num {
+            background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 100%);
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 800;
+            height: 38px;
+            box-shadow:
+                0 3px 0 #64748b,
+                0 4px 6px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 #ffffff;
+        }
+
+        .key-num:active, .key-num.pressed {
+            box-shadow: 0 1px 0 #64748b, inset 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+
+        .key-fn {
+            background: linear-gradient(180deg, #3b424e 0%, #252a32 100%);
+            color: #e2e8f0;
+            font-size: 10.5px;
+            height: 31px;
+            box-shadow:
+                0 2.5px 0 #0d1014,
+                0 3px 5px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+
+        .key-fn:active, .key-fn.pressed {
+            box-shadow: 0 1px 0 #0d1014, inset 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .key-op {
+            background: linear-gradient(180deg, #475569 0%, #334155 100%);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 800;
+            height: 38px;
+            box-shadow:
+                0 3px 0 #0f172a,
+                0 4px 6px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        .key-op:active, .key-op.pressed {
+            box-shadow: 0 1px 0 #0f172a, inset 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+
+        .key-tax {
+            background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 800;
+            height: 31px;
+            box-shadow:
+                0 2.5px 0 #134e4a,
+                0 3px 5px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        }
+
+        .key-tax:active, .key-tax.pressed {
+            box-shadow: 0 1px 0 #134e4a, inset 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+
+        .key-danger {
+            background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            height: 31px;
+            box-shadow:
+                0 2.5px 0 #881337,
+                0 3px 5px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .key-danger:active, .key-danger.pressed {
+            box-shadow: 0 1px 0 #881337, inset 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+
+        .key-equals {
+            background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 800;
+            height: 38px;
+            box-shadow:
+                0 3px 0 #1e3a8a,
+                0 4px 6px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        .key-equals:active, .key-equals.pressed {
+            box-shadow: 0 1px 0 #1e3a8a, inset 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (min-width: 640px) {
+            .key-num, .key-op, .key-equals {
+                height: 42px;
+                font-size: 16px;
+            }
+            .key-fn, .key-tax, .key-danger {
+                height: 34px;
+                font-size: 11px;
+            }
+        }
+
+        /* Rollo de Papel Térmico */
+        .paper-slot {
+            background: linear-gradient(180deg, #090b0e 0%, #171b22 100%);
+            border-radius: 10px;
+            padding: 6px 8px 0 8px;
+            border: 1px solid #323946;
+            box-shadow: inset 0 3px 9px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+
+        .paper-slot::after {
+            content: "";
+            display: block;
+            height: 5px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent);
+            margin: 0 -8px;
+            pointer-events: none;
+        }
+
+        .thermal-paper {
+            background: #fdfcf7;
+            background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+            background-size: 100% 22px;
+            color: #1e293b;
+            font-family: 'JetBrains Mono', monospace;
+            position: relative;
+            box-shadow:
+                0 8px 20px rgba(0, 0, 0, 0.65),
+                inset 0 0 20px rgba(214, 207, 187, 0.35);
+        }
+
+        /* Borde dentado superior e inferior del papel térmico */
+        .paper-serrated-top {
+            height: 7px;
+            width: 100%;
+            background:
+                linear-gradient(135deg, transparent 50%, #fdfcf7 50%) 0 0 / 11px 7px repeat-x,
+                linear-gradient(225deg, transparent 50%, #fdfcf7 50%) 0 0 / 11px 7px repeat-x;
+        }
+
+        .paper-serrated-bottom {
+            height: 7px;
+            width: 100%;
+            background:
+                linear-gradient(45deg, transparent 50%, #fdfcf7 50%) 0 0 / 11px 7px repeat-x,
+                linear-gradient(315deg, transparent 50%, #fdfcf7 50%) 0 0 / 11px 7px repeat-x;
+        }
+
+        .tape-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .tape-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.06);
+        }
+        .tape-scroll::-webkit-scrollbar-thumb {
+            background: rgba(15, 23, 42, 0.25);
+            border-radius: 3px;
+        }
+
+        .tape-line-checked {
+            background-color: rgba(16, 185, 129, 0.15);
+        }
+
+        .led-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--accent-led);
+            box-shadow: 0 0 8px var(--accent-led);
+        }
+
+        @keyframes paperFeed {
+            0% { transform: translateY(5px); opacity: 0.45; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .tape-new-entry {
+            animation: paperFeed 0.16s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+<div class="intelli-chassis">
+    <!-- Tornillos decorativos -->
+    <div class="chassis-screw screw-tl"></div>
+    <div class="chassis-screw screw-tr"></div>
+    <div class="chassis-screw screw-bl"></div>
+    <div class="chassis-screw screw-br"></div>
+
+    <!-- Barra Superior: Marca, Tema LCD y Sonido -->
+    <header class="flex items-center justify-between gap-1.5 px-2 pt-0.5 pb-2 border-b border-white/10">
+        <div class="flex items-center gap-1.5 min-w-0">
+            <span class="led-dot shrink-0" title="Encendido"></span>
+            <span class="font-extrabold tracking-wider text-white text-sm sm:text-base truncate">INTELLI</span>
+            <span class="text-emerald-400 font-extrabold italic text-xs shrink-0">TAPE-900</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-theme" onclick="toggleLcdTheme()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-amber-300 flex items-center gap-1 shadow transition">
+                <span>☀</span>
+                <span id="theme-label">VERDE</span>
+            </button>
+
+            <button type="button" id="btn-sound" onclick="toggleSound()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-sky-300 flex items-center gap-1 shadow transition">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-label">ON</span>
+            </button>
+
+            <div class="solar-strip hidden sm:grid" title="Dual Power System">
+                <div class="solar-cell"></div>
+                <div class="solar-cell"></div>
+                <div class="solar-cell"></div>
+                <div class="solar-cell"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Control del Rollo: SOLO ROLLO | ROLLO ARRIBA | OCULTAR -->
+    <div class="grid grid-cols-3 gap-1.5 mt-2" role="group" aria-label="Control de vista del rollo térmico">
+        <button type="button" id="btn-mode-solo" onclick="handleTapeModeButton('solo')" class="py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-600/80 flex items-center justify-center gap-1 transition shadow">
+            <span>📜</span>
+            <span>SOLO ROLLO</span>
+        </button>
+
+        <button type="button" id="btn-mode-top" onclick="handleTapeModeButton('top')" class="py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-600/80 flex items-center justify-center gap-1 transition shadow">
+            <span>⬆</span>
+            <span>ROLLO ARRIBA</span>
+        </button>
+
+        <button type="button" id="btn-mode-hide" onclick="setTapeMode('hidden')" class="py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-emerald-600 text-white border border-emerald-400/40 flex items-center justify-center gap-1 transition shadow">
+            <span>✕</span>
+            <span id="hide-btn-label">OCULTO</span>
+            <span id="tape-count-pill" class="px-1.5 py-0.2 rounded-full bg-black/25 text-[9.5px]">0</span>
+        </button>
+    </div>
+
+    <!-- Contenedor Principal con orden dinámico según tapeMode ('hidden' | 'top' | 'solo') -->
+    <main id="main-stage" class="flex flex-col gap-2.5 mt-2">
+
+        <!-- SECCIÓN ROLLO TÉRMICO (oculta al iniciar) -->
+        <section id="panel-tape" class="hidden flex-col gap-1.5 bg-black/35 border border-white/10 rounded-xl p-2">
+            <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-400 truncate">🧾 ROLLO TÉRMICO</span>
+                    <span id="tape-counter-badge" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white/10 text-gray-300 shrink-0">0 líneas</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="copyTapeText()" title="Copiar texto del rollo" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-gray-200 transition">
+                        📋 Copiar
+                    </button>
+                    <button type="button" onclick="clearTapeConfirm()" title="Limpiar todo el rollo" class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-[10px] font-bold text-rose-200 transition">
+                        🗑 Limpiar
+                    </button>
+                    <button type="button" onclick="setTapeMode('hidden')" title="Ocultar rollo" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-amber-300 transition">
+                        Ocultar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Título editable + Botón +Nota + Botón Descargar PDF -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="tape-title-input" value="CINTA DE CÁLCULO - INTELLI TAPE-900" onchange="saveState()" placeholder="Título del comprobante..." class="flex-1 min-w-0 bg-slate-900/95 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="addManualNoteLine()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10.5px] font-bold text-emerald-300 shrink-0">
+                        + Nota
+                    </button>
+                </div>
+
+                <button type="button" onclick="exportTapeToPDF()" class="w-full py-1.5 px-3 rounded-lg bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-[11px] tracking-wide shadow-md shadow-emerald-950/60 border border-emerald-400/30 flex items-center justify-center gap-1.5 transition active:scale-[0.99]">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-8m0 8l-3-3m3 3l3-3M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+                    </svg>
+                    <span>DESCARGAR ROLLO PDF</span>
+                </button>
+            </div>
+
+            <!-- Ranura Física del Papel Térmico -->
+            <div class="paper-slot flex flex-col">
+                <div class="paper-serrated-top shrink-0"></div>
+                <div id="thermal-paper-body" class="thermal-paper h-[138px] sm:h-[155px] overflow-y-auto tape-scroll px-3 py-1.5 flex flex-col justify-between transition-[height] duration-200">
+                    <div>
+                        <div class="text-center border-b border-dashed border-slate-400 pb-1 mb-1">
+                            <div id="paper-header-title" class="font-extrabold text-[11px] tracking-wider text-slate-900 uppercase truncate">
+                                CINTA DE CÁLCULO - INTELLI TAPE-900
+                            </div>
+                            <div id="paper-session-meta" class="text-[9px] text-slate-500">
+                                SESIÓN INICIADA
+                            </div>
+                        </div>
+
+                        <div id="tape-lines-container" class="space-y-1 text-[11px]">
+                            <!-- Renderizado dinámico -->
+                        </div>
+                    </div>
+
+                    <div class="mt-2 pt-1 border-t border-dashed border-slate-400 text-[9px] text-slate-500 flex justify-between items-center">
+                        <span>INTELLI TAPE-900</span>
+                        <span>*** FIN DE CINTA ***</span>
+                    </div>
+                </div>
+                <div class="paper-serrated-bottom shrink-0"></div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN CALCULADORA (LCD + CONTROLES + TECLADO 3D) -->
+        <section id="panel-calculator" class="flex flex-col gap-2">
+            <!-- Visor LCD -->
+            <div class="metal-bezel">
+                <div class="lcd-display p-2.5 flex flex-col justify-between min-h-[112px] sm:min-h-[124px]">
+                    <div class="flex items-center justify-between gap-1 text-[9.5px] font-extrabold border-b border-black/15 pb-1">
+                        <div class="flex items-center gap-1 flex-wrap">
+                            <span id="badge-mem" class="lcd-badge opacity-35">M</span>
+                            <span id="badge-gt" class="lcd-badge opacity-35">GT</span>
+                            <span id="badge-tax" class="lcd-badge">IVA <span id="lcd-tax-rate">21</span>%</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="opacity-70">DEC:</span>
+                            <span id="lcd-dec-mode" class="lcd-badge active">2</span>
+                        </div>
+                    </div>
+
+                    <div id="lcd-expression" class="text-right text-[11px] font-bold opacity-75 min-h-[15px] mt-1 break-all">
+                        Listo
+                    </div>
+
+                    <div id="lcd-main-value" class="text-right text-2xl sm:text-3xl font-extrabold tracking-tight leading-none my-1 break-all">
+                        0.00
+                    </div>
+
+                    <div class="flex items-center justify-between text-[9.5px] font-bold opacity-75 pt-1 border-t border-black/10">
+                        <span id="lcd-mem-val">MEM: 0.00</span>
+                        <span id="lcd-gt-val">GT: 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra Rápida: DEC (F/2/4), Separador Miles (. / ,), IVA % y SUBTOTAL -->
+            <div class="bg-black/35 border border-white/10 rounded-xl px-2 py-1.5 flex items-center justify-between gap-1 text-[10px]">
+                <div class="flex items-center gap-1">
+                    <span class="text-gray-400 font-bold">DEC:</span>
+                    <button type="button" onclick="setDecimalMode('F')" id="dec-F" class="px-1.5 py-0.5 rounded font-extrabold bg-slate-800 text-gray-300 border border-slate-700">F</button>
+                    <button type="button" onclick="setDecimalMode('2')" id="dec-2" class="px-1.5 py-0.5 rounded font-extrabold bg-emerald-600 text-white">2</button>
+                    <button type="button" onclick="setDecimalMode('4')" id="dec-4" class="px-1.5 py-0.5 rounded font-extrabold bg-slate-800 text-gray-300 border border-slate-700">4</button>
+                </div>
+
+                <button type="button" id="btn-thousands-sep" onclick="toggleThousandsSep()" title="Alternar separador de miles entre punto (.) y coma (,)" class="px-1.5 py-0.5 rounded font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600">
+                    MIL: .
+                </button>
+
+                <div class="flex items-center gap-1">
+                    <label for="tax-rate-input" class="text-gray-400 font-bold">IVA%:</label>
+                    <input type="number" id="tax-rate-input" value="21" min="0" max="100" step="0.5" onchange="updateTaxRate()" class="w-11 bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-center font-mono font-bold text-teal-300 focus:outline-none focus:border-teal-400">
+                </div>
+
+                <button type="button" onclick="printSubtotalToTape()" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-[9.5px] tracking-wide shadow">
+                    SUB
+                </button>
+            </div>
+
+            <!-- Teclado Táctil 3D -->
+            <div class="flex flex-col gap-1.5">
+                <!-- Fila 1: Memorias y Gran Total -->
+                <div class="grid grid-cols-5 gap-1">
+                    <button type="button" data-key="mc" onclick="memoryClear()" class="key-3d key-fn text-rose-300">MC</button>
+                    <button type="button" data-key="mr" onclick="memoryRecall()" class="key-3d key-fn text-sky-300">MR</button>
+                    <button type="button" data-key="m-" onclick="memorySub()" class="key-3d key-fn text-amber-300">M−</button>
+                    <button type="button" data-key="m+" onclick="memoryAdd()" class="key-3d key-fn text-emerald-300">M+</button>
+                    <button type="button" data-key="gt" onclick="recallGrandTotal()" class="key-3d key-fn text-purple-300">GT</button>
+                </div>
+
+                <!-- Fila 2: Impuestos y Funciones Cotidianas -->
+                <div class="grid grid-cols-5 gap-1">
+                    <button type="button" onclick="applyTax(true)" class="key-3d key-tax">+IVA</button>
+                    <button type="button" onclick="applyTax(false)" class="key-3d key-tax">−IVA</button>
+                    <button type="button" onclick="applyUnary('sqrt')" class="key-3d key-fn">√x</button>
+                    <button type="button" onclick="applyUnary('sq')" class="key-3d key-fn">x²</button>
+                    <button type="button" onclick="applyUnary('inv')" class="key-3d key-fn">1/x</button>
+                </div>
+
+                <!-- Fila 3: Paréntesis, Signo, Borrar y AC -->
+                <div class="grid grid-cols-5 gap-1">
+                    <button type="button" data-key="(" onclick="inputParen('(')" class="key-3d key-fn">(</button>
+                    <button type="button" data-key=")" onclick="inputParen(')')" class="key-3d key-fn">)</button>
+                    <button type="button" onclick="toggleSign()" class="key-3d key-fn">±</button>
+                    <button type="button" data-key="Backspace" onclick="backspace()" class="key-3d key-fn text-amber-300">⌫ DEL</button>
+                    <button type="button" data-key="Escape" onclick="clearAll()" class="key-3d key-danger">AC</button>
+                </div>
+
+                <!-- Bloque Numérico y Operadores -->
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-key="7" onclick="inputDigit('7')" class="key-3d key-num">7</button>
+                    <button type="button" data-key="8" onclick="inputDigit('8')" class="key-3d key-num">8</button>
+                    <button type="button" data-key="9" onclick="inputDigit('9')" class="key-3d key-num">9</button>
+                    <button type="button" data-key="/" onclick="inputOperator('/')" class="key-3d key-op">÷</button>
+
+                    <button type="button" data-key="4" onclick="inputDigit('4')" class="key-3d key-num">4</button>
+                    <button type="button" data-key="5" onclick="inputDigit('5')" class="key-3d key-num">5</button>
+                    <button type="button" data-key="6" onclick="inputDigit('6')" class="key-3d key-num">6</button>
+                    <button type="button" data-key="*" onclick="inputOperator('*')" class="key-3d key-op">×</button>
+
+                    <button type="button" data-key="1" onclick="inputDigit('1')" class="key-3d key-num">1</button>
+                    <button type="button" data-key="2" onclick="inputDigit('2')" class="key-3d key-num">2</button>
+                    <button type="button" data-key="3" onclick="inputDigit('3')" class="key-3d key-num">3</button>
+                    <button type="button" data-key="-" onclick="inputOperator('-')" class="key-3d key-op">−</button>
+
+                    <button type="button" data-key="0" onclick="inputDigit('0')" class="key-3d key-num">0</button>
+                    <button type="button" onclick="inputDoubleZero()" class="key-3d key-num text-xs">00</button>
+                    <button type="button" data-key="." onclick="inputDecimal()" class="key-3d key-num">.</button>
+                    <button type="button" data-key="+" onclick="inputOperator('+')" class="key-3d key-op">+</button>
+                </div>
+
+                <!-- Fila Final: %, CE e Igual (=) -->
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-key="%" onclick="applyPercent()" class="key-3d key-op !text-amber-300">%</button>
+                    <button type="button" onclick="clearEntry()" class="key-3d key-op !text-rose-300 text-xs">CE</button>
+                    <button type="button" data-key="Enter" onclick="calculateEquals()" class="key-3d key-equals col-span-2">=</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pie de Chasis -->
+    <footer class="mt-2 pt-1.5 border-t border-white/10 flex flex-col gap-1 px-1 text-[9px] text-gray-400 font-semibold">
+        <div class="flex items-center justify-between gap-2">
+            <span>Teclado: 0-9, +−*/, Enter, Esc</span>
+            <span class="tracking-wider text-gray-300 font-bold">INTELLI INSTRUMENTS</span>
+        </div>
+        <div class="text-center text-[9.5px] text-gray-400/90 font-medium tracking-wide">
+            © Copyright Carlos Molina
+        </div>
+    </footer>
+</div>
+
+<!-- Modal Ligero (sin alert/confirm nativos) -->
+<div id="custom-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-4 shadow-2xl">
+        <h3 id="modal-title" class="text-sm font-extrabold text-white mb-2">Editar Nota de Línea</h3>
+        <p id="modal-desc" class="text-xs text-gray-300 mb-3 hidden"></p>
+        <input type="text" id="modal-input" placeholder="Escribe una etiqueta o nota..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mb-3 focus:outline-none focus:border-emerald-500">
+        <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-gray-300">Cancelar</button>
+            <button type="button" id="modal-confirm-btn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white border border-emerald-500/50 px-3.5 py-1.5 rounded-full text-[11px] font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Listo
+</div>
+
+<script>
+/**
+ * INTELLI TAPE-900
+ * Calculadora con rollo de papel térmico oculto al inicio ('hidden'),
+ * modos 'solo' y 'top', alternador de separador de miles (. / ,),
+ * y exportación directa a PDF (jsPDF + respaldo nativo).
+ */
+
+const STORAGE_KEY = 'intelli_tape_900_state_v3';
+
+const state = {
+    currentInput: '0',
+    expressionTokens: [],
+    openParens: 0,
+    waitingForOperand: true,
+    justEvaluated: false,
+    lastResult: 0,
+    memory: 0,
+    grandTotal: 0,
+    decimalMode: '2',        // 'F', '2', '4'
+    thousandsSep: '.',       // '.' o ',' como separador de miles
+    taxRate: 21,
+    lcdTheme: 'green',       // 'green' | 'amber'
+    soundEnabled: true,
+    tapeMode: 'hidden',      // 'hidden' | 'top' | 'solo' (siempre inicia en 'hidden')
+    tapeTitle: 'CINTA DE CÁLCULO - INTELLI TAPE-900',
+    sessionStarted: formatDateTime(new Date()),
+    tapeLines: []
+};
+
+let audioCtx = null;
+
+function formatDateTime(d) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatTimeOnly(d) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function formatNumber(num) {
+    if (!isFinite(num) || isNaN(num)) return 'Error';
+    const clean = Math.abs(num) < 1e-11 ? 0 : num;
+    const milSep = state.thousandsSep === ',' ? ',' : '.';
+    const decSep = milSep === '.' ? ',' : '.';
+
+    if (state.decimalMode === 'F') {
+        const rounded = Math.round(clean * 1e10) / 1e10;
+        const parts = String(rounded).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, milSep);
+        return parts.length > 1 ? `${parts[0]}${decSep}${parts[1]}` : parts[0];
+    }
+
+    const decimals = parseInt(state.decimalMode, 10) || 2;
+    const fixed = clean.toFixed(decimals);
+    const parts = fixed.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, milSep);
+    return parts.length > 1 ? `${parts[0]}${decSep}${parts[1]}` : parts[0];
+}
+
+function refreshTapeFormattedValues() {
+    state.tapeLines.forEach(line => {
+        if (line.type !== 'clear' && typeof line.value === 'number') {
+            line.formatted = formatNumber(line.value);
+        }
+    });
+}
+
+function playKeyBeep(freq = 680, duration = 0.03) {
+    if (!state.soundEnabled) return;
+    try {
+        if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+}
+
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('opacity-0');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('opacity-0'), 2000);
+}
+
+/* ==========================================================================
+   MODOS DE VISUALIZACIÓN DEL ROLLO ('hidden' | 'top' | 'solo')
+   ========================================================================== */
+function handleTapeModeButton(targetMode) {
+    playKeyBeep(770, 0.03);
+    if (state.tapeMode === targetMode) {
+        setTapeMode('hidden');
+    } else {
+        setTapeMode(targetMode);
+    }
+}
+
+function setTapeMode(mode) {
+    if (!['hidden', 'top', 'solo'].includes(mode)) mode = 'hidden';
+    state.tapeMode = mode;
+    applyTapeModeUI();
+}
+
+function applyTapeModeUI() {
+    const stage = document.getElementById('main-stage');
+    const tapePanel = document.getElementById('panel-tape');
+    const calcPanel = document.getElementById('panel-calculator');
+    const paperBody = document.getElementById('thermal-paper-body');
+
+    const btnSolo = document.getElementById('btn-mode-solo');
+    const btnTop = document.getElementById('btn-mode-top');
+    const btnHide = document.getElementById('btn-mode-hide');
+    const hideLabel = document.getElementById('hide-btn-label');
+
+    const inactiveCls = 'py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-600/80 flex items-center justify-center gap-1 transition shadow';
+    const activeSoloCls = 'py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-blue-600 text-white border border-blue-400/50 flex items-center justify-center gap-1 transition shadow';
+    const activeTopCls = 'py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-amber-600 text-white border border-amber-300/50 flex items-center justify-center gap-1 transition shadow';
+    const activeHideCls = 'py-1.5 px-2 rounded-xl font-extrabold text-[10.5px] sm:text-xs bg-emerald-600 text-white border border-emerald-400/40 flex items-center justify-center gap-1 transition shadow';
+
+    if (btnSolo) btnSolo.className = state.tapeMode === 'solo' ? activeSoloCls : inactiveCls;
+    if (btnTop) btnTop.className = state.tapeMode === 'top' ? activeTopCls : inactiveCls;
+    if (btnHide) btnHide.className = state.tapeMode === 'hidden' ? activeHideCls : inactiveCls;
+    if (hideLabel) hideLabel.textContent = state.tapeMode === 'hidden' ? 'OCULTO' : 'OCULTAR';
+
+    if (!stage || !tapePanel || !calcPanel) return;
+
+    tapePanel.classList.remove('hidden', 'flex');
+    calcPanel.classList.remove('hidden', 'flex');
+
+    if (paperBody) {
+        paperBody.classList.remove('h-[138px]', 'sm:h-[155px]', 'h-[310px]', 'sm:h-[360px]');
+    }
+
+    if (state.tapeMode === 'hidden') {
+        tapePanel.classList.add('hidden');
+        calcPanel.classList.add('flex');
+    } else if (state.tapeMode === 'top') {
+        if (stage.firstElementChild !== tapePanel) {
+            stage.prepend(tapePanel);
+        }
+        tapePanel.classList.add('flex');
+        calcPanel.classList.add('flex');
+        if (paperBody) paperBody.classList.add('h-[138px]', 'sm:h-[155px]');
+        renderTape(true);
+    } else if (state.tapeMode === 'solo') {
+        if (stage.firstElementChild !== tapePanel) {
+            stage.prepend(tapePanel);
+        }
+        tapePanel.classList.add('flex');
+        calcPanel.classList.add('hidden');
+        if (paperBody) paperBody.classList.add('h-[310px]', 'sm:h-[360px]');
+        renderTape(true);
+    }
+}
+
+/* ==========================================================================
+   PERSISTENCIA EN LOCALSTORAGE
+   ========================================================================== */
+function saveState() {
+    try {
+        const titleInput = document.getElementById('tape-title-input');
+        if (titleInput) state.tapeTitle = titleInput.value.trim() || 'CINTA DE CÁLCULO - INTELLI TAPE-900';
+
+        const payload = {
+            memory: state.memory,
+            grandTotal: state.grandTotal,
+            decimalMode: state.decimalMode,
+            thousandsSep: state.thousandsSep,
+            taxRate: state.taxRate,
+            lcdTheme: state.lcdTheme,
+            soundEnabled: state.soundEnabled,
+            tapeTitle: state.tapeTitle,
+            sessionStarted: state.sessionStarted,
+            tapeLines: state.tapeLines
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.memory === 'number') state.memory = data.memory;
+        if (typeof data.grandTotal === 'number') state.grandTotal = data.grandTotal;
+        if (['F', '2', '4'].includes(data.decimalMode)) state.decimalMode = data.decimalMode;
+        if (['.', ','].includes(data.thousandsSep)) state.thousandsSep = data.thousandsSep;
+        if (typeof data.taxRate === 'number') state.taxRate = data.taxRate;
+        if (['green', 'amber'].includes(data.lcdTheme)) state.lcdTheme = data.lcdTheme;
+        if (typeof data.soundEnabled === 'boolean') state.soundEnabled = data.soundEnabled;
+        if (typeof data.tapeTitle === 'string') state.tapeTitle = data.tapeTitle;
+        if (typeof data.sessionStarted === 'string') state.sessionStarted = data.sessionStarted;
+        if (Array.isArray(data.tapeLines)) state.tapeLines = data.tapeLines;
+    } catch (e) {}
+}
+
+/* ==========================================================================
+   TEMA LCD, SONIDO, DECIMALES, SEPARADOR DE MILES E IVA
+   ========================================================================== */
+function toggleLcdTheme() {
+    playKeyBeep(820, 0.035);
+    state.lcdTheme = state.lcdTheme === 'green' ? 'amber' : 'green';
+    applyThemeUI();
+    saveState();
+}
+
+function applyThemeUI() {
+    const isAmber = state.lcdTheme === 'amber';
+    document.body.classList.toggle('theme-amber', isAmber);
+    const lbl = document.getElementById('theme-label');
+    if (lbl) lbl.textContent = isAmber ? 'ÁMBAR' : 'VERDE';
+}
+
+function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    if (state.soundEnabled) playKeyBeep(880, 0.045);
+    applySoundUI();
+    saveState();
+}
+
+function applySoundUI() {
+    const icon = document.getElementById('sound-icon');
+    const lbl = document.getElementById('sound-label');
+    if (icon) icon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    if (lbl) lbl.textContent = state.soundEnabled ? 'ON' : 'OFF';
+}
+
+function setDecimalMode(mode) {
+    playKeyBeep(760, 0.03);
+    state.decimalMode = mode;
+    ['F', '2', '4'].forEach(m => {
+        const btn = document.getElementById(`dec-${m}`);
+        if (btn) {
+            btn.className = m === mode
+                ? 'px-1.5 py-0.5 rounded font-extrabold bg-emerald-600 text-white'
+                : 'px-1.5 py-0.5 rounded font-extrabold bg-slate-800 text-gray-300 border border-slate-700';
+        }
+    });
+    const lcdDec = document.getElementById('lcd-dec-mode');
+    if (lcdDec) lcdDec.textContent = mode;
+    refreshTapeFormattedValues();
+    renderTape(false);
+    updateDisplay();
+    saveState();
+}
+
+function toggleThousandsSep() {
+    playKeyBeep(790, 0.03);
+    state.thousandsSep = state.thousandsSep === '.' ? ',' : '.';
+    applyThousandsSepUI();
+    refreshTapeFormattedValues();
+    renderTape(false);
+    updateDisplay();
+    saveState();
+    showToast(`Miles con "${state.thousandsSep}"`);
+}
+
+function applyThousandsSepUI() {
+    const btn = document.getElementById('btn-thousands-sep');
+    if (btn) {
+        btn.textContent = `MIL: ${state.thousandsSep}`;
+    }
+}
+
+function updateTaxRate() {
+    const inp = document.getElementById('tax-rate-input');
+    const val = parseFloat(inp?.value);
+    state.taxRate = (!isNaN(val) && val >= 0) ? val : 21;
+    if (inp) inp.value = state.taxRate;
+    const lcdTax = document.getElementById('lcd-tax-rate');
+    if (lcdTax) lcdTax.textContent = state.taxRate;
+    saveState();
+}
+
+/* ==========================================================================
+   LÓGICA DE CALCULADORA
+   ========================================================================== */
+function getCurrentNumericValue() {
+    const val = parseFloat(state.currentInput);
+    return isNaN(val) ? 0 : val;
+}
+
+function updateDisplay() {
+    const mainEl = document.getElementById('lcd-main-value');
+    const exprEl = document.getElementById('lcd-expression');
+    const memBadge = document.getElementById('badge-mem');
+    const gtBadge = document.getElementById('badge-gt');
+    const memValEl = document.getElementById('lcd-mem-val');
+    const gtValEl = document.getElementById('lcd-gt-val');
+    const milSep = state.thousandsSep === ',' ? ',' : '.';
+    const decSep = milSep === '.' ? ',' : '.';
+
+    if (mainEl) {
+        if (state.currentInput === 'Error') {
+            mainEl.textContent = 'Error';
+        } else if (state.waitingForOperand && state.justEvaluated) {
+            mainEl.textContent = formatNumber(state.lastResult);
+        } else {
+            const raw = state.currentInput;
+            const hasDot = raw.includes('.');
+            const [intPart, decPart] = raw.split('.');
+            const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, milSep);
+            mainEl.textContent = hasDot ? `${formattedInt}${decSep}${decPart ?? ''}` : formattedInt;
+        }
+    }
+
+    if (exprEl) {
+        const prettyExpr = state.expressionTokens
+            .map(t => t === '*' ? '×' : t === '/' ? '÷' : t === '-' ? '−' : t)
+            .join(' ');
+        exprEl.textContent = prettyExpr || 'Listo';
+    }
+
+    if (memBadge) memBadge.classList.toggle('active', Math.abs(state.memory) > 1e-11);
+    if (gtBadge) gtBadge.classList.toggle('active', Math.abs(state.grandTotal) > 1e-11);
+    if (memValEl) memValEl.textContent = `MEM: ${formatNumber(state.memory)}`;
+    if (gtValEl) gtValEl.textContent = `GT: ${formatNumber(state.grandTotal)}`;
+}
+
+function inputDigit(digit) {
+    playKeyBeep(620, 0.025);
+    if (state.justEvaluated) {
+        state.expressionTokens = [];
+        state.openParens = 0;
+        state.justEvaluated = false;
+    }
+
+    if (state.waitingForOperand) {
+        state.currentInput = digit;
+        state.waitingForOperand = false;
+    } else {
+        if (state.currentInput === '0') {
+            state.currentInput = digit;
+        } else if (state.currentInput === '-0') {
+            state.currentInput = '-' + digit;
+        } else if (state.currentInput.replace(/[^0-9]/g, '').length < 15) {
+            state.currentInput += digit;
+        }
+    }
+    updateDisplay();
+}
+
+function inputDoubleZero() {
+    playKeyBeep(620, 0.025);
+    if (state.justEvaluated) {
+        state.expressionTokens = [];
+        state.openParens = 0;
+        state.justEvaluated = false;
+    }
+
+    if (state.waitingForOperand || state.currentInput === '0') {
+        state.currentInput = '0';
+        state.waitingForOperand = false;
+    } else if (state.currentInput.replace(/[^0-9]/g, '').length < 14) {
+        state.currentInput += '00';
+    }
+    updateDisplay();
+}
+
+function inputDecimal() {
+    playKeyBeep(650, 0.025);
+    if (state.justEvaluated) {
+        state.expressionTokens = [];
+        state.openParens = 0;
+        state.justEvaluated = false;
+    }
+
+    if (state.waitingForOperand) {
+        state.currentInput = '0.';
+        state.waitingForOperand = false;
+    } else if (!state.currentInput.includes('.')) {
+        state.currentInput += '.';
+    }
+    updateDisplay();
+}
+
+function toggleSign() {
+    playKeyBeep(700, 0.03);
+    if (state.currentInput === 'Error') return;
+    if (state.waitingForOperand && state.justEvaluated) {
+        state.lastResult = -state.lastResult;
+        state.currentInput = String(state.lastResult);
+    } else if (state.currentInput.startsWith('-')) {
+        state.currentInput = state.currentInput.slice(1);
+    } else if (state.currentInput !== '0') {
+        state.currentInput = '-' + state.currentInput;
+    }
+    updateDisplay();
+}
+
+function backspace() {
+    playKeyBeep(520, 0.03);
+    if (state.waitingForOperand || state.currentInput === 'Error') return;
+    if (state.currentInput.length <= 1 || (state.currentInput.length === 2 && state.currentInput.startsWith('-'))) {
+        state.currentInput = '0';
+    } else {
+        state.currentInput = state.currentInput.slice(0, -1);
+    }
+    updateDisplay();
+}
+
+function clearEntry() {
+    playKeyBeep(480, 0.035);
+    state.currentInput = '0';
+    state.waitingForOperand = false;
+    updateDisplay();
+}
+
+function clearAll() {
+    playKeyBeep(440, 0.045);
+    state.currentInput = '0';
+    state.expressionTokens = [];
+    state.openParens = 0;
+    state.waitingForOperand = true;
+    state.justEvaluated = false;
+    state.lastResult = 0;
+    addTapeEntry('C / BORRAR', 0, 'clear', '');
+    updateDisplay();
+}
+
+function inputParen(p) {
+    playKeyBeep(710, 0.03);
+    if (state.justEvaluated) {
+        state.expressionTokens = [];
+        state.openParens = 0;
+        state.justEvaluated = false;
+    }
+
+    if (p === '(') {
+        const lastTok = state.expressionTokens[state.expressionTokens.length - 1];
+        if (!state.waitingForOperand) {
+            state.expressionTokens.push(getCurrentNumericValue());
+            state.expressionTokens.push('*');
+        } else if (lastTok === ')') {
+            state.expressionTokens.push('*');
+        }
+        state.expressionTokens.push('(');
+        state.openParens++;
+        state.waitingForOperand = true;
+    } else if (p === ')' && state.openParens > 0) {
+        if (!state.waitingForOperand) {
+            state.expressionTokens.push(getCurrentNumericValue());
+        } else if (state.expressionTokens[state.expressionTokens.length - 1] === '(') {
+            state.expressionTokens.push(0);
+        }
+        state.expressionTokens.push(')');
+        state.openParens--;
+        state.waitingForOperand = true;
+    }
+    updateDisplay();
+}
+
+function inputOperator(op) {
+    playKeyBeep(730, 0.03);
+    if (state.currentInput === 'Error') {
+        state.currentInput = '0';
+    }
+
+    const opSymbol = op === '*' ? '×' : op === '/' ? '÷' : op === '-' ? '−' : '+';
+
+    if (state.justEvaluated) {
+        state.expressionTokens = [state.lastResult, op];
+        state.justEvaluated = false;
+        state.waitingForOperand = true;
+        addTapeEntry(`${formatNumber(state.lastResult)} ${opSymbol}`, state.lastResult, 'entry');
+        updateDisplay();
+        return;
+    }
+
+    if (state.waitingForOperand && state.expressionTokens.length > 0) {
+        const last = state.expressionTokens[state.expressionTokens.length - 1];
+        if (['+', '-', '*', '/'].includes(last)) {
+            state.expressionTokens[state.expressionTokens.length - 1] = op;
+            updateDisplay();
+            return;
+        }
+        if (last === ')') {
+            state.expressionTokens.push(op);
+            updateDisplay();
+            return;
+        }
+    }
+
+    const val = getCurrentNumericValue();
+    state.expressionTokens.push(val);
+    state.expressionTokens.push(op);
+    state.waitingForOperand = true;
+
+    addTapeEntry(`${formatNumber(val)} ${opSymbol}`, val, op === '-' ? 'negative' : 'entry');
+    updateDisplay();
+}
+
+function evaluateTokens(tokens) {
+    const expr = tokens.map(t => (typeof t === 'number' ? `(${t})` : t)).join(' ');
+    if (!/^[0-9eE.+\-*/() ]+$/.test(expr)) throw new Error('Invalid expression');
+    const fn = new Function(`"use strict"; return (${expr});`);
+    return fn();
+}
+
+function calculateEquals() {
+    playKeyBeep(880, 0.045);
+    if (state.currentInput === 'Error') return;
+
+    const tokens = [...state.expressionTokens];
+    const lastTok = tokens[tokens.length - 1];
+
+    if (!state.waitingForOperand) {
+        const val = getCurrentNumericValue();
+        tokens.push(val);
+        if (state.expressionTokens.length > 0) {
+            addTapeEntry(`${formatNumber(val)}`, val, val < 0 ? 'negative' : 'entry');
+        }
+    } else if (['+', '-', '*', '/'].includes(lastTok)) {
+        tokens.pop();
+    }
+
+    let parensToClose = state.openParens;
+    while (parensToClose > 0) {
+        tokens.push(')');
+        parensToClose--;
+    }
+
+    if (tokens.length === 0) {
+        const val = getCurrentNumericValue();
+        state.lastResult = val;
+        state.justEvaluated = true;
+        state.waitingForOperand = true;
+        addTapeEntry(`= ${formatNumber(val)}`, val, 'total');
+        updateDisplay();
+        return;
+    }
+
+    try {
+        const result = evaluateTokens(tokens);
+        if (!isFinite(result) || isNaN(result)) {
+            state.currentInput = 'Error';
+            state.expressionTokens = [];
+            state.openParens = 0;
+            state.waitingForOperand = true;
+            updateDisplay();
+            return;
+        }
+
+        state.lastResult = result;
+        state.currentInput = String(result);
+        state.grandTotal += result;
+        state.expressionTokens = [];
+        state.openParens = 0;
+        state.waitingForOperand = true;
+        state.justEvaluated = true;
+
+        addTapeEntry(`= TOTAL`, result, 'total');
+        updateDisplay();
+        saveState();
+    } catch (e) {
+        state.currentInput = 'Error';
+        state.expressionTokens = [];
+        state.openParens = 0;
+        state.waitingForOperand = true;
+        updateDisplay();
+    }
+}
+
+function applyPercent() {
+    playKeyBeep(780, 0.035);
+    const currentVal = getCurrentNumericValue();
+    const len = state.expressionTokens.length;
+
+    if (len >= 2 && typeof state.expressionTokens[len - 2] === 'number' && ['+', '-', '*', '/'].includes(state.expressionTokens[len - 1])) {
+        const base = state.expressionTokens[len - 2];
+        const op = state.expressionTokens[len - 1];
+        let pctValue = (base * currentVal) / 100;
+        if (op === '*' || op === '/') {
+            pctValue = currentVal / 100;
+        }
+        state.currentInput = String(pctValue);
+        state.waitingForOperand = false;
+        addTapeEntry(`${formatNumber(currentVal)}% (${formatNumber(pctValue)})`, pctValue, 'entry');
+        calculateEquals();
+    } else {
+        const res = currentVal / 100;
+        state.currentInput = String(res);
+        state.lastResult = res;
+        state.justEvaluated = true;
+        state.waitingForOperand = true;
+        addTapeEntry(`${formatNumber(currentVal)}%`, res, 'subtotal');
+        updateDisplay();
+    }
+}
+
+function applyUnary(fnName) {
+    playKeyBeep(790, 0.035);
+    const val = state.justEvaluated ? state.lastResult : getCurrentNumericValue();
+    let res = 0;
+    let label = '';
+
+    if (fnName === 'sqrt') {
+        if (val < 0) {
+            state.currentInput = 'Error';
+            updateDisplay();
+            return;
+        }
+        res = Math.sqrt(val);
+        label = `√(${formatNumber(val)})`;
+    } else if (fnName === 'sq') {
+        res = val * val;
+        label = `(${formatNumber(val)})²`;
+    } else if (fnName === 'inv') {
+        if (val === 0) {
+            state.currentInput = 'Error';
+            updateDisplay();
+            return;
+        }
+        res = 1 / val;
+        label = `1/(${formatNumber(val)})`;
+    }
+
+    state.lastResult = res;
+    state.currentInput = String(res);
+    state.justEvaluated = true;
+    state.waitingForOperand = true;
+    addTapeEntry(label, res, 'subtotal');
+    updateDisplay();
+}
+
+function applyTax(isAdd) {
+    playKeyBeep(840, 0.04);
+    const base = state.justEvaluated ? state.lastResult : getCurrentNumericValue();
+    const rate = state.taxRate / 100;
+    let finalVal = 0;
+    let taxAmount = 0;
+
+    if (isAdd) {
+        taxAmount = base * rate;
+        finalVal = base + taxAmount;
+        addTapeEntry(`BASE ${formatNumber(base)}`, base, 'entry');
+        addTapeEntry(`+IVA ${state.taxRate}% (+${formatNumber(taxAmount)})`, finalVal, 'subtotal');
+    } else {
+        finalVal = base / (1 + rate);
+        taxAmount = base - finalVal;
+        addTapeEntry(`BRUTO ${formatNumber(base)}`, base, 'entry');
+        addTapeEntry(`−IVA ${state.taxRate}% (−${formatNumber(taxAmount)})`, finalVal, 'subtotal');
+    }
+
+    state.lastResult = finalVal;
+    state.currentInput = String(finalVal);
+    state.justEvaluated = true;
+    state.waitingForOperand = true;
+    updateDisplay();
+}
+
+function printSubtotalToTape() {
+    playKeyBeep(850, 0.04);
+    let val = state.justEvaluated ? state.lastResult : getCurrentNumericValue();
+    if (state.expressionTokens.length > 0) {
+        const temp = [...state.expressionTokens];
+        if (!state.waitingForOperand) temp.push(getCurrentNumericValue());
+        else if (['+', '-', '*', '/'].includes(temp[temp.length - 1])) temp.pop();
+        try {
+            const evalSub = evaluateTokens(temp);
+            if (isFinite(evalSub)) val = evalSub;
+        } catch (e) {}
+    }
+    addTapeEntry('SUBTOTAL ◊', val, 'subtotal');
+    showToast('Subtotal impreso en el rollo');
+}
+
+/* ==========================================================================
+   MEMORIA (MC, MR, M+, M-) Y GRAN TOTAL (GT)
+   ========================================================================== */
+function memoryAdd() {
+    playKeyBeep(800, 0.035);
+    const val = state.justEvaluated ? state.lastResult : getCurrentNumericValue();
+    state.memory += val;
+    state.waitingForOperand = true;
+    addTapeEntry(`M+ (${formatNumber(val)})`, state.memory, 'memory');
+    updateDisplay();
+    saveState();
+}
+
+function memorySub() {
+    playKeyBeep(740, 0.035);
+    const val = state.justEvaluated ? state.lastResult : getCurrentNumericValue();
+    state.memory -= val;
+    state.waitingForOperand = true;
+    addTapeEntry(`M− (${formatNumber(val)})`, state.memory, 'memory');
+    updateDisplay();
+    saveState();
+}
+
+function memoryRecall() {
+    playKeyBeep(820, 0.035);
+    state.currentInput = String(state.memory);
+    state.lastResult = state.memory;
+    state.waitingForOperand = false;
+    state.justEvaluated = false;
+    addTapeEntry('MR (MEMORIA)', state.memory, 'memory');
+    updateDisplay();
+}
+
+function memoryClear() {
+    playKeyBeep(500, 0.04);
+    state.memory = 0;
+    addTapeEntry('MC (MEM CERO)', 0, 'memory');
+    updateDisplay();
+    saveState();
+}
+
+function recallGrandTotal() {
+    playKeyBeep(900, 0.045);
+    state.currentInput = String(state.grandTotal);
+    state.lastResult = state.grandTotal;
+    state.justEvaluated = true;
+    state.waitingForOperand = true;
+    addTapeEntry('GT (GRAN TOTAL)', state.grandTotal, 'total');
+    updateDisplay();
+}
+
+/* ==========================================================================
+   ROLLO DE PAPEL TÉRMICO
+   ========================================================================== */
+function addTapeEntry(opText, numericVal, type = 'entry', note = '') {
+    const entry = {
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        op: opText,
+        value: numericVal,
+        formatted: type === 'clear' ? '--------' : formatNumber(numericVal),
+        type: type,
+        note: note,
+        checked: false,
+        time: formatTimeOnly(new Date())
+    };
+    state.tapeLines.push(entry);
+    if (state.tapeLines.length > 250) {
+        state.tapeLines.shift();
+    }
+    renderTape(true);
+    saveState();
+}
+
+function renderTape(scrollToBottom = false) {
+    const container = document.getElementById('tape-lines-container');
+    const countBadge = document.getElementById('tape-counter-badge');
+    const countPill = document.getElementById('tape-count-pill');
+    const paperHeader = document.getElementById('paper-header-title');
+    const paperMeta = document.getElementById('paper-session-meta');
+
+    if (paperHeader) paperHeader.textContent = state.tapeTitle;
+    if (paperMeta) paperMeta.textContent = `SESIÓN: ${state.sessionStarted} • IVA: ${state.taxRate}%`;
+    if (countBadge) countBadge.textContent = `${state.tapeLines.length} líneas`;
+    if (countPill) countPill.textContent = state.tapeLines.length;
+
+    if (!container) return;
+
+    if (state.tapeLines.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 text-slate-400 italic text-[10.5px]">
+                El rollo de papel está listo.<br>
+                Realiza una operación para imprimir en la cinta.
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = state.tapeLines.map((line, index) => {
+        const lineNum = String(index + 1).padStart(3, '0');
+        const isNeg = line.value < 0 || line.type === 'negative';
+        const isTotal = line.type === 'total';
+        const isSub = line.type === 'subtotal';
+        const isMem = line.type === 'memory';
+        const isNote = line.type === 'note';
+
+        let colorClass = 'text-slate-800';
+        let rowBg = line.checked ? 'tape-line-checked' : 'hover:bg-amber-950/5';
+        let borderTop = '';
+
+        if (isTotal) {
+            colorClass = 'text-red-700 font-extrabold';
+            borderTop = 'border-t-2 border-double border-slate-500 pt-1 mt-0.5';
+        } else if (isSub) {
+            colorClass = 'text-blue-800 font-bold';
+            borderTop = 'border-t border-slate-400 pt-0.5';
+        } else if (isNeg) {
+            colorClass = 'text-red-600 font-semibold';
+        } else if (isMem) {
+            colorClass = 'text-teal-800 font-bold';
+        } else if (isNote) {
+            colorClass = 'text-indigo-800 font-bold italic';
+        }
+
+        const noteHtml = line.note
+            ? `<div class="text-[9.5px] text-slate-600 italic pl-6 leading-tight">↳ ${escapeHtml(line.note)}</div>`
+            : '';
+
+        return `
+            <div class="group rounded px-1 py-0.5 transition ${rowBg} ${borderTop} ${index === state.tapeLines.length - 1 ? 'tape-new-entry' : ''}">
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <button type="button" onclick="toggleLineCheck(${line.id})" title="Marcar línea" class="text-[9.5px] font-bold text-slate-400 hover:text-emerald-700 shrink-0">
+                            ${line.checked ? '☑' : lineNum}
+                        </button>
+                        <span class="truncate text-[10.5px] ${isTotal || isSub ? 'font-extrabold' : 'font-medium'} text-slate-600">
+                            ${escapeHtml(line.op)}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1 shrink-0">
+                        <span class="text-[11px] font-mono ${colorClass}">
+                            ${isNote ? '' : escapeHtml(line.formatted)}
+                        </span>
+                        <button type="button" onclick="openEditNoteModal(${line.id})" title="Nota" class="px-1 text-[9.5px] rounded bg-slate-200 hover:bg-slate-300 text-slate-700">✎</button>
+                        <button type="button" onclick="deleteTapeLine(${line.id})" title="Eliminar" class="px-1 text-[9.5px] rounded bg-rose-100 hover:bg-rose-200 text-rose-700">✕</button>
+                    </div>
+                </div>
+                ${noteHtml}
+            </div>
+        `;
+    }).join('');
+
+    if (scrollToBottom) {
+        const paperBody = document.getElementById('thermal-paper-body');
+        if (paperBody) paperBody.scrollTop = paperBody.scrollHeight;
+    }
+}
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function toggleLineCheck(id) {
+    playKeyBeep(760, 0.025);
+    const line = state.tapeLines.find(l => l.id === id);
+    if (line) {
+        line.checked = !line.checked;
+        renderTape(false);
+        saveState();
+    }
+}
+
+function deleteTapeLine(id) {
+    playKeyBeep(500, 0.03);
+    state.tapeLines = state.tapeLines.filter(l => l.id !== id);
+    renderTape(false);
+    saveState();
+}
+
+function copyTapeText() {
+    playKeyBeep(820, 0.04);
+    if (state.tapeLines.length === 0) {
+        showToast('El rollo está vacío');
+        return;
+    }
+
+    const header = `${state.tapeTitle}\nSesión: ${state.sessionStarted}\n${'='.repeat(42)}\n`;
+    const body = state.tapeLines.map((l, i) => {
+        const num = String(i + 1).padStart(3, '0');
+        const main = l.type === 'note'
+            ? `${num}  [NOTA] ${l.op}`
+            : `${num}  ${l.op.padEnd(20)} ${l.formatted.padStart(14)}`;
+        return l.note ? `${main}\n      ↳ ${l.note}` : main;
+    }).join('\n');
+    const footer = `\n${'='.repeat(42)}\nGRAN TOTAL (GT): ${formatNumber(state.grandTotal)}`;
+
+    const fullText = header + body + footer;
+
+    const tempArea = document.createElement('textarea');
+    tempArea.value = fullText;
+    tempArea.style.position = 'fixed';
+    tempArea.style.opacity = '0';
+    document.body.appendChild(tempArea);
+    tempArea.select();
+    try {
+        document.execCommand('copy');
+        showToast('Rollo copiado');
+    } catch (e) {
+        showToast('No se pudo copiar');
+    }
+    document.body.removeChild(tempArea);
+}
+
+/* ==========================================================================
+   MODAL PERSONALIZADO
+   ========================================================================== */
+function openEditNoteModal(id) {
+    const line = state.tapeLines.find(l => l.id === id);
+    if (!line) return;
+
+    const modal = document.getElementById('custom-modal');
+    const titleEl = document.getElementById('modal-title');
+    const descEl = document.getElementById('modal-desc');
+    const inputEl = document.getElementById('modal-input');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    titleEl.textContent = 'Nota en Línea del Rollo';
+    descEl.classList.add('hidden');
+    inputEl.classList.remove('hidden');
+    inputEl.value = line.note || '';
+
+    confirmBtn.onclick = () => {
+        line.note = inputEl.value.trim();
+        renderTape(false);
+        saveState();
+        closeModal();
+        showToast('Nota actualizada');
+    };
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    setTimeout(() => inputEl.focus(), 50);
+}
+
+function addManualNoteLine() {
+    const modal = document.getElementById('custom-modal');
+    const titleEl = document.getElementById('modal-title');
+    const descEl = document.getElementById('modal-desc');
+    const inputEl = document.getElementById('modal-input');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    titleEl.textContent = 'Agregar Nota al Rollo Térmico';
+    descEl.classList.add('hidden');
+    inputEl.classList.remove('hidden');
+    inputEl.value = '';
+
+    confirmBtn.onclick = () => {
+        const txt = inputEl.value.trim();
+        if (txt) {
+            addTapeEntry(txt, 0, 'note', '');
+            showToast('Nota añadida');
+        }
+        closeModal();
+    };
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    setTimeout(() => inputEl.focus(), 50);
+}
+
+function clearTapeConfirm() {
+    if (state.tapeLines.length === 0) {
+        showToast('El rollo ya está vacío');
+        return;
+    }
+
+    const modal = document.getElementById('custom-modal');
+    const titleEl = document.getElementById('modal-title');
+    const descEl = document.getElementById('modal-desc');
+    const inputEl = document.getElementById('modal-input');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    titleEl.textContent = '¿Limpiar todo el rollo de papel?';
+    descEl.textContent = 'Se eliminarán todas las líneas impresas y se iniciará una nueva sesión.';
+    descEl.classList.remove('hidden');
+    inputEl.classList.add('hidden');
+
+    confirmBtn.onclick = () => {
+        state.tapeLines = [];
+        state.sessionStarted = formatDateTime(new Date());
+        renderTape(false);
+        saveState();
+        closeModal();
+        showToast('Rollo limpiado');
+    };
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeModal() {
+    const modal = document.getElementById('custom-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+/* ==========================================================================
+   EXPORTACIÓN A PDF (jsPDF + GENERADOR NATIVO DE RESPALDO OFFLINE)
+   ========================================================================== */
+function exportTapeToPDF() {
+    playKeyBeep(920, 0.06);
+
+    if (state.tapeLines.length === 0) {
+        showToast('Agrega al menos una operación antes de exportar PDF');
+        return;
+    }
+
+    const titleInput = document.getElementById('tape-title-input');
+    const docTitle = (titleInput?.value || state.tapeTitle || 'CINTA INTELLI TAPE-900').trim();
+    const nowStr = formatDateTime(new Date());
+    const fileSlug = docTitle
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || 'rollo_intelli_tape_900';
+    const fileName = `${fileSlug}_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    if (window.jspdf && window.jspdf.jsPDF) {
+        try {
+            generateWithJsPDF(docTitle, nowStr, fileName);
+            showToast('PDF descargado correctamente');
+            return;
+        } catch (err) {
+            console.warn('Fallo jsPDF, usando generador nativo:', err);
+        }
+    }
+
+    generateNativeFallbackPDF(docTitle, nowStr, fileName);
+    showToast('PDF generado y descargado');
+}
+
+function generateWithJsPDF(docTitle, nowStr, fileName) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const marginX = 24;
+    const contentWidth = pageWidth - marginX * 2;
+    let y = 20;
+
+    const drawPaperFrame = () => {
+        doc.setFillColor(253, 252, 247);
+        doc.setDrawColor(200, 204, 210);
+        doc.roundedRect(marginX - 4, 12, contentWidth + 8, pageHeight - 24, 3, 3, 'FD');
+    };
+
+    drawPaperFrame();
+
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(17, 24, 39);
+    doc.text('INTELLI TAPE-900', pageWidth / 2, y, { align: 'center' });
+    y += 6;
+
+    doc.setFontSize(11);
+    doc.text(docTitle.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+    y += 5;
+
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Emitido: ${nowStr}   |   IVA: ${state.taxRate}%   |   DEC: ${state.decimalMode}`, pageWidth / 2, y, { align: 'center' });
+    y += 4;
+
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineDashPattern([1.5, 1.5], 0);
+    doc.line(marginX, y, pageWidth - marginX, y);
+    y += 6;
+
+    state.tapeLines.forEach((line, idx) => {
+        if (y > pageHeight - 28) {
+            doc.addPage();
+            drawPaperFrame();
+            y = 20;
+        }
+
+        const num = String(idx + 1).padStart(3, '0');
+        const isNeg = line.value < 0 || line.type === 'negative';
+        const isTotal = line.type === 'total';
+        const isSub = line.type === 'subtotal';
+        const isNote = line.type === 'note';
+
+        if (isTotal) {
+            doc.setLineDashPattern([], 0);
+            doc.setDrawColor(100, 116, 139);
+            doc.line(marginX + 80, y - 3.5, pageWidth - marginX, y - 3.5);
+            doc.setFont('courier', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(185, 28, 28);
+        } else if (isSub) {
+            doc.setFont('courier', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 64, 175);
+        } else if (isNeg) {
+            doc.setFont('courier', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(220, 38, 38);
+        } else if (isNote) {
+            doc.setFont('courier', 'bolditalic');
+            doc.setFontSize(9);
+            doc.setTextColor(55, 48, 163);
+        } else {
+            doc.setFont('courier', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 41, 59);
+        }
+
+        const mark = line.checked ? '[OK]' : num;
+        doc.text(`${mark}  ${line.op}`, marginX, y);
+
+        if (!isNote) {
+            doc.text(line.formatted, pageWidth - marginX, y, { align: 'right' });
+        }
+        y += 5;
+
+        if (line.note) {
+            doc.setFont('courier', 'italic');
+            doc.setFontSize(8.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`     -> ${line.note}`, marginX, y);
+            y += 4.5;
+        }
+    });
+
+    if (y > pageHeight - 32) {
+        doc.addPage();
+        drawPaperFrame();
+        y = 20;
+    }
+
+    y += 2;
+    doc.setLineDashPattern([1.5, 1.5], 0);
+    doc.setDrawColor(148, 163, 184);
+    doc.line(marginX, y, pageWidth - marginX, y);
+    y += 6;
+
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text('MEMORIA ACTUAL (M):', marginX, y);
+    doc.text(formatNumber(state.memory), pageWidth - marginX, y, { align: 'right' });
+    y += 5.5;
+
+    doc.setTextColor(185, 28, 28);
+    doc.text('GRAN TOTAL ACUMULADO (GT):', marginX, y);
+    doc.text(formatNumber(state.grandTotal), pageWidth - marginX, y, { align: 'right' });
+    y += 8;
+
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('*** FIN DE CINTA - GENERADO POR INTELLI TAPE-900 ***', pageWidth / 2, y, { align: 'center' });
+
+    doc.save(fileName);
+}
+
+function generateNativeFallbackPDF(docTitle, nowStr, fileName) {
+    const sanitizePdfText = (txt) => {
+        return String(txt)
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/×/g, 'x')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/√/g, 'SQRT')
+            .replace(/²/g, '^2')
+            .replace(/◊/g, '*')
+            .replace(/[^\x20-\x7E]/g, ' ')
+            .replace(/\\/g, '\\\\')
+            .replace(/\(/g, '\\(')
+            .replace(/\)/g, '\\)');
+    };
+
+    const lines = [
+        '==================================================',
+        '               INTELLI TAPE-900',
+        `  ${docTitle.toUpperCase()}`,
+        `  Emitido: ${nowStr} | IVA: ${state.taxRate}%`,
+        '=================================================='
+    ];
+
+    state.tapeLines.forEach((l, i) => {
+        const num = String(i + 1).padStart(3, '0');
+        if (l.type === 'note') {
+            lines.push(`${num}  [NOTA] ${l.op}`);
+        } else {
+            const left = `${num}  ${l.op}`.slice(0, 32).padEnd(32, ' ');
+            const right = String(l.formatted).padStart(16, ' ');
+            lines.push(`${left}${right}`);
+        }
+        if (l.note) {
+            lines.push(`      -> ${l.note}`);
+        }
+    });
+
+    lines.push('--------------------------------------------------');
+    lines.push(`MEMORIA (M): ${formatNumber(state.memory)}`);
+    lines.push(`GRAN TOTAL (GT): ${formatNumber(state.grandTotal)}`);
+    lines.push('*** FIN DE CINTA - INTELLI TAPE-900 ***');
+
+    const linesPerPage = 48;
+    const pages = [];
+    for (let i = 0; i < lines.length; i += linesPerPage) {
+        pages.push(lines.slice(i, i + linesPerPage));
+    }
+
+    const objects = [];
+    const addObject = (content) => {
+        objects.push(content);
+        return objects.length;
+    };
+
+    const catalogId = addObject('<< /Type /Catalog /Pages 2 0 R >>');
+    const pagesId = addObject('');
+    const fontId = addObject('<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>');
+
+    const pageIds = [];
+    pages.forEach((pageLines) => {
+        let stream = 'BT\n/F1 10 Tf\n45 780 Td\n14 TL\n';
+        pageLines.forEach((ln) => {
+            stream += `(${sanitizePdfText(ln)}) Tj\nT*\n`;
+        });
+        stream += 'ET';
+
+        const contentId = addObject(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+        const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+        pageIds.push(pageId);
+    });
+
+    objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((obj, idx) => {
+        offsets.push(pdf.length);
+        pdf += `${idx + 1} 0 obj\n${obj}\nendobj\n`;
+    });
+
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n`;
+    pdf += '0000000000 65535 f \n';
+    for (let i = 1; i <= objects.length; i++) {
+        pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/* ==========================================================================
+   TECLADO FÍSICO
+   ========================================================================== */
+function animateKeyButton(keySelector) {
+    const btn = document.querySelector(`[data-key="${CSS.escape(keySelector)}"]`);
+    if (!btn) return;
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 110);
+}
+
+window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') {
+            document.activeElement.blur();
+            closeModal();
+        }
+        return;
+    }
+
+    if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        animateKeyButton(e.key);
+        inputDigit(e.key);
+    } else if (e.key === '.' || e.key === ',') {
+        e.preventDefault();
+        animateKeyButton('.');
+        inputDecimal();
+    } else if (['+', '-', '*', '/'].includes(e.key)) {
+        e.preventDefault();
+        animateKeyButton(e.key);
+        inputOperator(e.key);
+    } else if (e.key === '(' || e.key === ')') {
+        e.preventDefault();
+        animateKeyButton(e.key);
+        inputParen(e.key);
+    } else if (e.key === '%') {
+        e.preventDefault();
+        animateKeyButton('%');
+        applyPercent();
+    } else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        animateKeyButton('Enter');
+        calculateEquals();
+    } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        animateKeyButton('Backspace');
+        backspace();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        animateKeyButton('Escape');
+        clearAll();
+    }
+});
+
+/* ==========================================================================
+   INICIALIZACIÓN (SIEMPRE INICIA CON EL ROLLO OCULTO: tapeMode = 'hidden')
+   ========================================================================== */
+function initApp() {
+    loadState();
+    state.tapeMode = 'hidden';
+
+    applyThemeUI();
+    applySoundUI();
+    applyThousandsSepUI();
+
+    const titleInput = document.getElementById('tape-title-input');
+    if (titleInput) titleInput.value = state.tapeTitle;
+
+    const taxInput = document.getElementById('tax-rate-input');
+    if (taxInput) taxInput.value = state.taxRate;
+
+    const lcdTax = document.getElementById('lcd-tax-rate');
+    if (lcdTax) lcdTax.textContent = state.taxRate;
+
+    setDecimalMode(state.decimalMode);
+    refreshTapeFormattedValues();
+    renderTape(true);
+    applyTapeModeUI();
+    updateDisplay();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp, { once: true });
+} else {
+    initApp();
+}
+</script>
+</body>
+</html>
